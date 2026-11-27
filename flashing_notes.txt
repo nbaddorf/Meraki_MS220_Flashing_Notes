@@ -1,0 +1,123 @@
+Big thanks to Hall for starting this project and Godorach for adding to it!
+
+The soic16 clip I bought from amazon.
+https://a.co/d/03miIlCB
+
+You also need a 3.3v usb to serial adapter. The one I purchased is no longer available, so I can't recommend it.
+
+
+// Original project by Hall. Thanks for your work! https://github.com/hall/meraki-builder
+// Hall's documentation. This is great for pin specifications for connecting the soic and serial. https://docs.google.com/document/u/0/d/1zp7tPSY1Wi2Rpf6Q_qEzmetqcX5MmIe8Gn9lPtX60pA/mobilebasic?pli=1
+
+//Get your firmware release download: https://github.com/Gadorach/meraki-builder/releases
+
+// Docks:
+https://github.com/Gadorach/meraki-builder/blob/ms42p-dev/docs/README.md
+https://github.com/Gadorach/meraki-builder/blob/ms42p-dev/docs/installation/hardware-flashing.md
+
+
+// -- before starting the project --
+
+Don't adjust or place/remove the soic clip when the Raspberry Pi is powered on. Always shutdown and remove power from 
+the Pi before messing with the clip.
+
+
+//setup minicom on the pi to the correct serial port.
+sudo minicom -s (set serial port to /dev/ttyUSB0
+
+//download and unzip the firmware.
+wget __Link_to_.bin.zip___
+
+Unzip the file from releases from the fork of meraki-tools. "unzip ms42p......"
+
+
+// --------- Test the soic connection and flash ---------
+
+
+//ms220-8p
+//Run twice and compare files.
+
+// the -c MX25L12805D is the chip we are flashing. On all the 8p switches I flashed, it was the same. I recommend double-checking this on your board.
+
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12805D -r 8p-original-firmware.bin
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12805D -r 8p-original-firmware-02.bin
+
+//Make sure the two backup files are the same - each file should give the same number.
+sha256sum 8p-original-firmware.bin 8p-original-firmware-02.bin 
+
+//compare the two files. If it is a good backup, the command will not give any response.
+//If it does output something, then your backup is not good. Shutdown the Pi and re-adjust the Soic16 clip.
+cmp 8p-original-firmware.bin 8p-original-firmware-02.bin
+
+//flash firmware. (I know the -c MX.... is different than the previous commands. This is what I used on all my switches, and it worked fine.)
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12845E/MX25L12865E -w ms42p-postmerkos-webui-20260621-203909.bin
+
+//Jump to the "Starting the device" section
+
+
+
+
+//ms220-24p
+chip: "MX25L12845E/MX25L12865E"
+
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12845E/MX25L12865E -r 24p-original-firmware.bin
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12845E/MX25L12865E -r 24p-original-firmware-02.bin
+sha256sum 24p-original-firmware.bin 24p-original-firmware-02.bin 
+cmp 24p-original-firmware.bin 24p-original-firmware-02.bin
+
+//flash firmware
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12845E/MX25L12865E -w ms42p-postmerkos-webui-20260621-203909.bin
+
+//Jump to the "Starting the device" section
+
+
+
+//ms220-48p
+chip: "MX25L12845E/MX25L12865E"
+
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12845E/MX25L12865E -r 48p-original-firmware.bin
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12845E/MX25L12865E -r 48p-original-firmware-02.bin
+sha256sum 48p-original-firmware.bin 48p-original-firmware-02.bin
+cmp 48p-original-firmware.bin 48p-original-firmware-02.bin
+
+//flash firmware
+flashrom -p linux_spi:dev=/dev/spidev0.0 -c MX25L12845E/MX25L12865E -w ms42p-postmerkos-webui-20260621-203909.bin
+
+//Jump to the "Starting the device" section
+
+
+
+// ---- Starting the device for the first time. ----
+
+//Now shutdown the pi and disconnect the soic clip.
+//Then boot the pi and start minicom.
+
+minicom
+
+//Once minicom is running, you can boot the switch. It doesn't matter if you have the network connected yet or not. 
+//Let the switch run for a few minutes until it is finished booting.
+//Now you should be able to control the switch through serial (using minicom). Let's enable the Ethernet LEDs.
+
+
+
+//files stored in /etc/init.d are persistent files.
+//edit the file:
+vi /etc/init.d/S13leds 
+
+// Find the "start" function and add this line under the 2 other led commands.
+echo link > /click/sw0_ctrl/led_mode
+
+// -- If you aren't familiar with vim, press the escape key and then type :wq to save and exit the file.
+
+//You can now reboot the switch, and it should be all set!
+
+
+
+
+// ----- Connecting to the switch over the network ----
+//Plug in the switch into your network and boot it up.
+//You can find the switch's IP address in the serial console as the device boots up, or you can check your 
+//network router device page and find the IP address by using the switches MAC address.
+
+// Now open your web browser and type in http://__switch__ip__address
+// The password for logging in is the Serial Number (without the separators (-))
